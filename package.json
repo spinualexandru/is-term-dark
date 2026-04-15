@@ -1,0 +1,57 @@
+{
+  "name": "is-term-dark",
+  "version": "1.0.0",
+  "description": "Detect whether the current terminal background is dark by querying OSC 11",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "terminal",
+    "tty",
+    "osc11",
+    "ansi",
+    "bun",
+    "color-scheme",
+    "light-mode",
+    "dark-mode",
+    "terminal-colors",
+    "theme-detection"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/spinualexandru/is-term-dark.git"
+  },
+  "bugs": {
+    "url": "https://github.com/spinualexandru/is-term-dark/issues"
+  },
+  "homepage": "https://github.com/spinualexandru/is-term-dark#readme",
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc",
+    "check": "tsc --noEmit && vitest run",
+    "prepack": "tsc",
+    "prepublishOnly": "tsc --noEmit && vitest run",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^25.6.0",
+    "typescript": "^5.7.0",
+    "vitest": "^4.1.4"
+  }
+}
