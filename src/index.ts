@@ -21,9 +21,9 @@ function relativeLuminance(r: number, g: number, b: number): number {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
-/** @deprecated Pass an options object like `{ timeoutMs }` instead. */
-export function isTermDark(timeoutMs?: number): Promise<boolean | null>;
 export function isTermDark(options?: IsTermDarkOptions): Promise<boolean | null>;
+/** @deprecated Pass an options object like `{ timeoutMs }` instead. */
+export function isTermDark(timeoutMs: number): Promise<boolean | null>;
 export async function isTermDark(arg?: number | IsTermDarkOptions): Promise<boolean | null> {
   const timeoutMs = typeof arg === "number" ? arg : (arg?.timeoutMs ?? DEFAULT_TIMEOUT_MS);
 
