@@ -32,7 +32,7 @@ if (result === null) {
 
 ## API
 
-### `isTermDark(timeoutMs?)`
+### `isTermDark(options?)`
 
 Returns `Promise<boolean | null>`.
 
@@ -40,7 +40,11 @@ Returns `Promise<boolean | null>`.
 - `false`: terminal background appears light
 - `null`: not running in a TTY, the terminal does not answer OSC 11, or the request times out
 
-`timeoutMs` defaults to `1000`.
+`options`:
+
+- `timeoutMs?: number` defaults to `1000`
+
+The legacy `isTermDark(timeoutMs)` form is still supported for one release cycle, but it is deprecated.
 
 ## Notes
 

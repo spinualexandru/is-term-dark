@@ -5,12 +5,7 @@ const OSC11_RESPONSE_PREFIX = "\x1b]11;rgb:";
 const OSC11_RESPONSE_SUFFIX = "\x07";
 const OSC11_RESPONSE_ST_SUFFIX = "\x1b\\";
 
-function makeResponse(
-  r: string,
-  g: string,
-  b: string,
-  suffix = OSC11_RESPONSE_SUFFIX,
-): string {
+function makeResponse(r: string, g: string, b: string, suffix = OSC11_RESPONSE_SUFFIX): string {
   return `${OSC11_RESPONSE_PREFIX}${r}/${g}/${b}${suffix}`;
 }
 
@@ -22,7 +17,11 @@ const fakeStdin = Object.assign(new EventEmitter(), {
   setRawMode: vi.fn(),
   resume: vi.fn(),
   pause: vi.fn(),
-  removeListener: vi.fn(function (this: typeof fakeStdin, event: string, fn: (...args: unknown[]) => void) {
+  removeListener: vi.fn(function (
+    this: typeof fakeStdin,
+    event: string,
+    fn: (...args: unknown[]) => void,
+  ) {
     EventEmitter.prototype.removeListener.call(this, event, fn);
   }),
 });
@@ -161,11 +160,20 @@ describe("isTermDark", () => {
 
   it("accepts responses terminated with ST", async () => {
     const promise = isTermDark();
-    fakeStdin.emit("data", Buffer.from(makeResponse("0000", "0000", "0000", OSC11_RESPONSE_ST_SUFFIX)));
+    fakeStdin.emit(
+      "data",
+      Buffer.from(makeResponse("0000", "0000", "0000", OSC11_RESPONSE_ST_SUFFIX)),
+    );
     expect(await promise).toBe(true);
   });
 
   it("returns null on timeout", async () => {
+    const promise = isTermDark({ timeoutMs: 200 });
+    vi.advanceTimersByTime(200);
+    expect(await promise).toBeNull();
+  });
+
+  it("supports the deprecated numeric timeout argument", async () => {
     const promise = isTermDark(200);
     vi.advanceTimersByTime(200);
     expect(await promise).toBeNull();
@@ -175,7 +183,7 @@ describe("isTermDark", () => {
     fakeStdin.isRaw = false;
     fakeStdin.readableFlowing = null;
 
-    const promise = isTermDark(200);
+    const promise = isTermDark({ timeoutMs: 200 });
     vi.advanceTimersByTime(200);
 
     expect(await promise).toBeNull();
@@ -185,7 +193,7 @@ describe("isTermDark", () => {
   });
 
   it("resolves dark before timeout fires", async () => {
-    const promise = isTermDark(500);
+    const promise = isTermDark({ timeoutMs: 500 });
     fakeStdin.emit("data", Buffer.from(makeResponse("0000", "0000", "0000")));
     vi.advanceTimersByTime(500);
     expect(await promise).toBe(true);

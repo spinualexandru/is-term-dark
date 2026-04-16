@@ -1,6 +1,6 @@
 {
   "name": "is-term-dark",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Detect whether the current terminal background is dark by querying OSC 11",
   "license": "MIT",
   "type": "module",
@@ -44,13 +44,19 @@
   },
   "scripts": {
     "build": "tsc",
-    "check": "tsc --noEmit && vitest run",
+    "check": "tsc --noEmit && oxlint src test example && oxfmt --check src test example && vitest run",
+    "format": "oxfmt src test example",
+    "format:check": "oxfmt --check src test example",
+    "lint": "oxlint src test example",
+    "lint:fix": "oxlint --fix src test example",
     "prepack": "tsc",
-    "prepublishOnly": "tsc --noEmit && vitest run",
+    "prepublishOnly": "tsc --noEmit && oxlint src test example && oxfmt --check src test example && vitest run",
     "test": "vitest run"
   },
   "devDependencies": {
     "@types/node": "^25.6.0",
+    "oxfmt": "^0.45.0",
+    "oxlint": "^1.60.0",
     "typescript": "^5.7.0",
     "vitest": "^4.1.4"
   }

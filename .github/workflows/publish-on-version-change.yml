@@ -12,20 +12,21 @@ permissions:
   id-token: write
 
 jobs:
-  publish:
+  version:
     runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.version.outputs.changed }}
+      version: ${{ steps.version.outputs.version }}
+      published: ${{ steps.npm.outputs.published }}
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           fetch-depth: 0
 
-      - name: Set up Bun
-        uses: oven-sh/setup-bun@v2
-
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org
@@ -58,14 +59,117 @@ jobs:
           echo "changed=true" >> "$GITHUB_OUTPUT"
           echo "version=$current_version" >> "$GITHUB_OUTPUT"
 
-      - name: Install dependencies
+      - name: Check whether version is already on npm
         if: steps.version.outputs.changed == 'true'
+        id: npm
+        shell: bash
+        run: |
+          package_name="$(node -p "require('./package.json').name")"
+          version="${{ steps.version.outputs.version }}"
+          output_file="$(mktemp)"
+
+          if npm view "${package_name}@${version}" version >"$output_file" 2>&1; then
+            echo "published=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if grep -q 'E404' "$output_file"; then
+            echo "published=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          cat "$output_file" >&2
+          exit 1
+
+  publish:
+    if: needs.version.outputs.changed == 'true' && needs.version.outputs.published != 'true'
+    needs: version
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+
+      - name: Install dependencies
         run: bun install --frozen-lockfile
 
       - name: Run checks
-        if: steps.version.outputs.changed == 'true'
         run: bun run check
 
       - name: Publish package
-        if: steps.version.outputs.changed == 'true'
         run: npm publish
+
+  release:
+    if: always() && needs.version.outputs.changed == 'true' && (needs.version.outputs.published == 'true' || needs.publish.result == 'success')
+    needs:
+      - version
+      - publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Create tag and GitHub release
+        uses: actions/github-script@v8
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        with:
+          script: |
+            const tag = `v${process.env.VERSION}`;
+            const { owner, repo } = context.repo;
+            const sha = context.sha;
+
+            try {
+              await github.rest.git.getRef({
+                owner,
+                repo,
+                ref: `tags/${tag}`,
+              });
+              core.info(`Tag ${tag} already exists`);
+            } catch (error) {
+              if (error.status !== 404) {
+                throw error;
+              }
+
+              await github.rest.git.createRef({
+                owner,
+                repo,
+                ref: `refs/tags/${tag}`,
+                sha,
+              });
+              core.info(`Created tag ${tag}`);
+            }
+
+            try {
+              await github.rest.repos.getReleaseByTag({
+                owner,
+                repo,
+                tag,
+              });
+              core.info(`Release ${tag} already exists`);
+            } catch (error) {
+              if (error.status !== 404) {
+                throw error;
+              }
+
+              await github.rest.repos.createRelease({
+                owner,
+                repo,
+                tag_name: tag,
+                target_commitish: sha,
+                name: tag,
+                generate_release_notes: true,
+              });
+              core.info(`Created release ${tag}`);
+            }
